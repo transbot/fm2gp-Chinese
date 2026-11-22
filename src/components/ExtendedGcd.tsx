@@ -11,75 +11,71 @@ import { extendedGcdGenerator, binaryExtendedGcdGenerator, ExtendedGcdStep, Bina
 
 import { motion, AnimatePresence } from 'framer-motion';
 
+type AlgorithmMode = 'traditional' | 'binary';
+type Inputs = { a: string; b: string; mode: AlgorithmMode };
+type GcdResult = { gcd: bigint; x: bigint; y: bigint };
+
+type AlgorithmRun<Mode extends AlgorithmMode, Step> = {
+  a: string;
+  b: string;
+  mode: Mode;
+  generator: Generator<Step, GcdResult, void> | null;
+  steps: Step[];
+  result: GcdResult | null;
+};
+
+type Run = AlgorithmRun<'traditional', ExtendedGcdStep> | AlgorithmRun<'binary', BinaryExtendedGcdStep>;
+
+function advanceRun<Mode extends AlgorithmMode, Step>(run: AlgorithmRun<Mode, Step>): AlgorithmRun<Mode, Step> {
+  if (!run.generator) return run;
+
+  const next = run.generator.next();
+  if (next.done) return { ...run, generator: null, result: next.value };
+  return { ...run, steps: [...run.steps, next.value] };
+}
+
 export function ExtendedGcd() {
-  const [aInput, setAInput] = useState<string>('240');
-  const [bInput, setBInput] = useState<string>('46');
-  const [mode, setMode] = useState<'traditional' | 'binary'>('traditional');
-  
-  const [tradSteps, setTradSteps] = useState<ExtendedGcdStep[]>([]);
-  const [binSteps, setBinSteps] = useState<BinaryExtendedGcdStep[]>([]);
-  
-  const [isDone, setIsDone] = useState(false);
-  const [tradGenerator, setTradGenerator] = useState<Generator<ExtendedGcdStep, { gcd: bigint, x: bigint, y: bigint }, void> | null>(null);
-  const [binGenerator, setBinGenerator] = useState<Generator<BinaryExtendedGcdStep, { gcd: bigint, x: bigint, y: bigint }, void> | null>(null);
-  
-  const [resultMsg, setResultMsg] = useState<{gcd: bigint, x: bigint, y: bigint} | null>(null);
+  const [inputs, setInputs] = useState<Inputs>({ a: '240', b: '46', mode: 'traditional' });
+  const [run, setRun] = useState<Run | null>(null);
   const [validationErrorKey, setValidationErrorKey] = useState<string | null>(null);
 
   const { lang, setLang } = useLanguage();
   const t = translations[lang];
 
+  const updateInput = <Key extends keyof Inputs>(key: Key, value: Inputs[Key]) => {
+    if (inputs[key] === value) return;
+
+    setInputs({ ...inputs, [key]: value });
+    setRun(null);
+    setValidationErrorKey(null);
+  };
+
   const initAlgorithm = () => {
-    if (!aInput || !bInput) {
+    const { a, b, mode } = inputs;
+    if (!a || !b) {
+      setRun(null);
       setValidationErrorKey('inputRequired');
-      setTradGenerator(null);
-      setBinGenerator(null);
-      setTradSteps([]);
-      setBinSteps([]);
-      setIsDone(false);
-      setResultMsg(null);
       return;
     }
 
     try {
-      const a = BigInt(aInput);
-      const b = BigInt(bInput);
-      
-      if (mode === 'traditional') {
-        setTradGenerator(extendedGcdGenerator(a, b));
-        setTradSteps([]);
-      } else {
-        setBinGenerator(binaryExtendedGcdGenerator(a, b));
-        setBinSteps([]);
-      }
-      setIsDone(false);
-      setResultMsg(null);
+      const aValue = BigInt(a);
+      const bValue = BigInt(b);
+      const initialRun = { a, b, steps: [], result: null };
+      setRun(mode === 'traditional'
+        ? { ...initialRun, mode, generator: extendedGcdGenerator(aValue, bValue) }
+        : { ...initialRun, mode, generator: binaryExtendedGcdGenerator(aValue, bValue) });
       setValidationErrorKey(null);
     } catch {
+      setRun(null);
       setValidationErrorKey('invalidInput');
     }
   };
 
   const handleNextStep = () => {
-    if (mode === 'traditional' && tradGenerator) {
-      const result = tradGenerator.next();
-      if (result.done) {
-        setIsDone(true);
-        setTradGenerator(null);
-        setResultMsg(result.value);
-      } else {
-        setTradSteps(prev => [...prev, result.value]);
-      }
-    } else if (mode === 'binary' && binGenerator) {
-      const result = binGenerator.next();
-      if (result.done) {
-        setIsDone(true);
-        setBinGenerator(null);
-        setResultMsg(result.value);
-      } else {
-        setBinSteps(prev => [...prev, result.value]);
-      }
-    }
+    if (!run) return;
+    // Narrow the mode to keep the generator and its step history typed together.
+    setRun(run.mode === 'traditional' ? advanceRun(run) : advanceRun(run));
   };
 
   return (
@@ -116,11 +112,8 @@ export function ExtendedGcd() {
           <input 
             type="text" 
             aria-label="a"
-            value={aInput} 
-            onChange={(e) => {
-              setAInput(e.target.value.replace(/\D/g, ''));
-              setValidationErrorKey(null);
-            }} 
+            value={inputs.a}
+            onChange={(e) => updateInput('a', e.target.value.replace(/\D/g, ''))}
             className="touch-target w-full rounded-lg border px-4 py-2 font-mono focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -129,11 +122,8 @@ export function ExtendedGcd() {
           <input 
             type="text" 
             aria-label="b"
-            value={bInput} 
-            onChange={(e) => {
-              setBInput(e.target.value.replace(/\D/g, ''));
-              setValidationErrorKey(null);
-            }} 
+            value={inputs.b}
+            onChange={(e) => updateInput('b', e.target.value.replace(/\D/g, ''))}
             className="touch-target w-full rounded-lg border px-4 py-2 font-mono focus:ring-2 focus:ring-blue-500"
           />
         </div>
@@ -141,8 +131,8 @@ export function ExtendedGcd() {
           <label className="block text-sm font-medium text-gray-700">{t.algorithmLabel}</label>
           <select 
             aria-label={t.algorithmLabel}
-            value={mode} 
-            onChange={(e) => setMode(e.target.value as 'traditional' | 'binary')}
+            value={inputs.mode}
+            onChange={(e) => updateInput('mode', e.target.value as AlgorithmMode)}
             className="touch-target w-full rounded-lg border px-4 py-2 focus:ring-2 focus:ring-blue-500"
           >
             <option value="traditional">{t.traditionalExtendedGcd}</option>
@@ -164,7 +154,7 @@ export function ExtendedGcd() {
       <div className="flex flex-wrap gap-3 sm:gap-4">
         <button 
           onClick={handleNextStep}
-          disabled={(!tradGenerator && !binGenerator) || isDone}
+          disabled={!run?.generator}
           className="touch-target flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-500 px-6 py-3 font-bold text-white shadow-md transition-colors hover:bg-blue-600 disabled:opacity-50 sm:flex-none"
         >
           <Play className="w-5 h-5 fill-current" />
@@ -172,19 +162,19 @@ export function ExtendedGcd() {
         </button>
       </div>
 
-      {resultMsg && (
+      {run?.result && (
         <motion.div 
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           className="p-6 rounded-xl border-2 text-center text-xl font-black shadow-inner bg-green-100 text-green-800 border-green-300"
         >
-          GCD = {resultMsg.gcd.toString()}<br/>
-          {t.bezoutIdentity}: ({aInput})×({resultMsg.x.toString()}) + ({bInput})×({resultMsg.y.toString()}) = {resultMsg.gcd.toString()}
+          GCD = {run.result.gcd.toString()}<br/>
+          {t.bezoutIdentity}: ({run.a})×({run.result.x.toString()}) + ({run.b})×({run.result.y.toString()}) = {run.result.gcd.toString()}
         </motion.div>
       )}
 
       {/* Traditional Steps */}
-      {mode === 'traditional' && tradSteps.length > 0 && (
+      {run?.mode === 'traditional' && run.steps.length > 0 && (
         <ResponsiveVisualFrame
           label={lang === 'zh' ? '扩展 GCD 步骤' : 'Extended GCD steps'}
           minWidth={720}
@@ -199,7 +189,7 @@ export function ExtendedGcd() {
             </thead>
             <tbody>
               <AnimatePresence>
-                {tradSteps.map((s, i) => (
+                {run.steps.map((s, i) => (
                   <motion.tr key={i} initial={{opacity: 0}} animate={{opacity: 1}} className="border-t">
                     <td className="p-3">{s.a.toString()}</td>
                     <td className="p-3">{s.b.toString()}</td>
@@ -216,7 +206,7 @@ export function ExtendedGcd() {
       )}
 
       {/* Binary Steps */}
-      {mode === 'binary' && binSteps.length > 0 && (
+      {run?.mode === 'binary' && run.steps.length > 0 && (
         <ResponsiveVisualFrame
           label={lang === 'zh' ? '二进制扩展 GCD 步骤' : 'Binary extended GCD steps'}
           minWidth={840}
@@ -233,7 +223,7 @@ export function ExtendedGcd() {
             </thead>
             <tbody>
               <AnimatePresence>
-                {binSteps.map((s, i) => (
+                {run.steps.map((s, i) => (
                   <motion.tr key={i} initial={{opacity: 0}} animate={{opacity: 1}} className="border-t">
                     <td className="p-2 text-indigo-600 font-bold">{lang === 'zh' ? ({'Shift by 1 (both even)': '两数均为偶数，同时折半', 'Halve u (u is even)': 'u 为偶数，将 u 折半', 'Halve v (v is even)': 'v 为偶数，将 v 折半', 'Subtract (u = u - v)': '相减：u = u − v', 'Subtract (v = v - u)': '相减：v = v − u'}[s.action] ?? s.action) : s.action}</td>
                     <td className="p-2">{s.u.toString()}</td>
