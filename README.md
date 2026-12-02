@@ -21,6 +21,7 @@
 
 ![image](https://github.com/transbot/fm2gp-Chinese/blob/main/public/%E6%95%B0%E5%AD%A6%E4%B8%8E%E6%B3%9B%E5%9E%8B%E7%BC%96%E7%A8%8B%EF%BC%9A%E9%AB%98%E6%95%88%E7%BC%96%E7%A8%8B%E7%9A%84%E5%A5%A5%E7%A7%98-%E5%B9%B3%E5%B1%95%E5%B0%81.png)
 
+[京东购买>>](https://item.m.jd.com/product/10239102566871.html)　[淘宝购买>>](https://store.taobao.com/shop/view_shop.htm?user_number_id=4259984316)
 
 ## 访问地址
 
@@ -178,6 +179,8 @@ Reader resources: [Demos by chapter](https://fm2gp-chinese.bookzhou.com/book) ·
 ## Chinese Edition Cover / Back Cover
 
 ![image](https://github.com/transbot/fm2gp-Chinese/blob/main/public/%E6%95%B0%E5%AD%A6%E4%B8%8E%E6%B3%9B%E5%9E%8B%E7%BC%96%E7%A8%8B%EF%BC%9A%E9%AB%98%E6%95%88%E7%BC%96%E7%A8%8B%E7%9A%84%E5%A5%A5%E7%A7%98-%E5%B9%B3%E5%B1%95%E5%B0%81.png)
+
+[京东购买>>](https://item.m.jd.com/product/10239102566871.html)　[淘宝购买>>](https://store.taobao.com/shop/view_shop.htm?user_number_id=4259984316)
 
 ## Links
 
