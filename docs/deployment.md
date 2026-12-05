@@ -48,7 +48,7 @@ location / {
 - `src/seo/pages.ts` 中 `SITE_ORIGIN` 用于 canonical、站点地图和 robots 声明。
 - `src/config/book.ts` 中 `WEB_APP_URL` 以及 `public/images/mobile-web-qr.png` 指向官方站。
 - 章节资源链接指向 `transbot/fm2gp-Chinese`，详见 `src/data/bookCatalog.ts`。
-- 中文购书链接默认为空，封面仅显示图片。
+- `src/config/book.ts` 中的中英文购书链接分别指向京东与 Amazon，底部封面链接在新标签页打开。
 
 因此可以直接部署具有相同内容与交互的网站。若要将副本作为独立站点收录，请把 `SITE_ORIGIN` 改成自己的 HTTPS origin（末尾不带 `/`），同步 `WEB_APP_URL` 和二维码，并相应调整 `src/seo/build.test.ts`、`src/seo/navigation.test.tsx` 中的官方域名期望，然后重新构建。保留官方 canonical 的副本会继续把官方网址声明为规范版本。
 

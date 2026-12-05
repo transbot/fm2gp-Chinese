@@ -1,5 +1,5 @@
 import { useLanguage } from '../context/LanguageContext';
-import { CHINESE_BOOK_COVER, CHINESE_BOOK_STORE_URL, MOBILE_QR_IMAGE, WEB_APP_URL } from '../config/book';
+import { CHINESE_BOOK_COVER, CHINESE_BOOK_STORE_URL, ENGLISH_BOOK_STORE_URL, MOBILE_QR_IMAGE, WEB_APP_URL } from '../config/book';
 
 export function BookShowcase() {
   const { lang } = useLanguage();
@@ -17,7 +17,7 @@ export function BookShowcase() {
     subtitle: 'Alexander A. Stepanov · Daniel E. Rose',
     image: '/images/EnglishEditionCover.png',
     alt: 'From Mathematics to Generic Programming',
-    url: '',
+    url: ENGLISH_BOOK_STORE_URL,
   };
 
   return (
@@ -37,7 +37,17 @@ export function BookShowcase() {
             const cover = <img src={book.image} alt={book.alt} className="block h-auto w-full max-w-xs mx-auto rounded shadow-md" />;
             return (
               <figure key={book.id} className="min-w-0 text-center" data-edition={book.id}>
-                {book.url ? <a href={book.url} className="block rounded focus-visible:outline focus-visible:outline-4 focus-visible:outline-blue-600" aria-label={lang === 'zh' ? '打开中文版购书页面' : 'Open the Chinese edition bookstore'}>{cover}</a> : cover}
+                {book.url ? (
+                  <a
+                    href={book.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded focus-visible:outline focus-visible:outline-4 focus-visible:outline-blue-600"
+                    aria-label={lang === 'zh' ? `打开${book.title}购书页面（新标签页）` : `Open the ${book.title.toLowerCase()} bookstore (new tab)`}
+                  >
+                    {cover}
+                  </a>
+                ) : cover}
                 <figcaption className="mt-4">
                   <h3 className="font-semibold text-gray-800">{book.title}</h3>
                   <p className="mt-1 text-sm text-gray-600">{book.subtitle}</p>
